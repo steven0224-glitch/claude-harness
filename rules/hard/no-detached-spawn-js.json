@@ -1,0 +1,9 @@
+{
+  "id": "no-detached-spawn-js",
+  "description": "Windows에서 Node detached:true 스폰 = 자기 콘솔창 팝업(windowsHide 무효). 팝업 사가 3라운드(2026-07-07~08, 전체 메시지의 23%)의 근본 원인 — .js/.cjs/.mjs 파일에 detached:true 작성 차단.",
+  "enabled": true,
+  "tools": ["Write", "Edit"],
+  "regex": "^(?=[\\s\\S]*\"file_path\"\\s*:\\s*\"[^\"]*\\.(?:cjs|mjs|js)\")(?=[\\s\\S]*detached\\s*:\\s*true)",
+  "flags": "i",
+  "message": "이 머신 법칙(lesson 2026-07-08-windows-detached-spawn-console): Node detached:true는 Windows에서 부모 콘솔과 분리된 '자기' 콘솔창을 만들며 windowsHide로 못 숨긴다. 백그라운드 스폰이 필요하면 ① 훅이 stdin/stdout을 안 쓰면 settings.json에서 wscript VBS 무창 래퍼를 직접 배선(hooks/memory-bank-sync-invisible.vbs 패턴) ② stdin/stdout이 필요하면 훅 안에서 spawnSync('wscript',['//B','//Nologo',launcher.vbs,'<worker>']) — wscript를 fire-and-forget하면 libuv job KILL_ON_JOB_CLOSE로 Shell.Run 전에 죽어 워커가 안 뜬다(hooks/memory-bank-worker-invisible.vbs 패턴) ③ Task Scheduler 경유. ⚠️ 종전 대안 'detached 없이 stdio:ignore+unref'는 2026-08-01 실측 결과 부모 종료 시 자식도 죽는다 — 쓰지 말 것. 정말 detached가 필요하고 팝업을 감수한다면 이 룰(no-detached-spawn-js.json)을 enabled:false 후 재시도."
+}

@@ -1,0 +1,177 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "wscript //B //Nologo \"$USERPROFILE/.claude/hooks/memory-bank-sync-invisible.vbs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/plugins/memory-bank/scripts/fact-consolidate-hook.js\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/transcript-mirror/transcript-mirror.cjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/skill-update-notice.cjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/daily-pulse.cjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$USERPROFILE/.claude/superpowers/hooks/run-hook.cmd\" session-start"
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/self-improve/harvest-signals.cjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/wip-status.cjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/lessons-index.cjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/OneDrive/문서/Claude_backup/claude-shared/hooks/cross-pc-guard/cross-pc-guard.cjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/OneDrive/문서/Claude_backup/claude-shared/hooks/gptaku-update-check.cjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/pwsh-redirect/pwsh-redirect.cjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/self-improve/rule-guard.cjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/self-improve/feedback-signal.cjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$USERPROFILE/.claude/plugins/memory-bank/hooks/inject-context.sh\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/OneDrive/문서/Claude_backup/claude-shared/hooks/cross-pc-guard/cross-pc-guard.cjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/fablize-gate/gate-prompt.cjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|NotebookEdit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/fablize-gate/gate-posttool.cjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$USERPROFILE/.claude/hooks/watermark-clean/clean-posttool.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/hooks/fablize-gate/gate-stop.cjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "wscript //B //Nologo \"$USERPROFILE/.claude/hooks/transcript-mirror-invisible.vbs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$USERPROFILE/.claude/plugins/memory-bank/scripts/fact-extract-hook.js\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

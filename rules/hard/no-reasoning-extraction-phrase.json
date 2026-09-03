@@ -1,0 +1,9 @@
+{
+  "id": "no-reasoning-extraction-phrase",
+  "description": "스킬/에이전트/커맨드 파일에 '추론 과정을 출력하라'류 문구 작성 차단 — Fable 5에서 reasoning_extraction 거절 + Opus fallback 유발 (CLAUDE.md §1 + lesson 2026-07-07-fable5-prompting). CLAUDE.md·lessons·memory의 메타 언급은 경로 스코프 밖이라 안 걸림.",
+  "enabled": true,
+  "tools": ["Write", "Edit"],
+  "regex": "^(?=[\\s\\S]*\"file_path\"\\s*:\\s*\"[^\"]*(?:skills|agents|commands)[\\\\/])(?=[\\s\\S]*(?:추론\\s*과정[\\s\\S]{0,16}(?:출력|노출|보여|드러내)|(?:output|show|reveal|expose|print)\\s+(?:your\\s+)?(?:full\\s+|raw\\s+|complete\\s+)?(?:reasoning|chain.of.thought|thinking\\s+process)))",
+  "flags": "i",
+  "message": "Fable 5 함정(lesson 2026-07-07-fable5-prompting): 프롬프트/스킬/에이전트에 '추론 과정을 그대로 출력·노출하라'류 지시는 reasoning_extraction 안전분류기 거절 + Opus 4.8 fallback을 유발한다. 대신 '결론에 이르게 된 근거를 요약해 제시' / '판단 근거 3줄' 같은 산출물 지향 표현으로 바꿔 쓸 것. 이 파일이 그 금지를 설명하는 문서라면(메타 언급) 문구를 「추론 노출 강제」처럼 비지시형으로 완곡화하라."
+}
