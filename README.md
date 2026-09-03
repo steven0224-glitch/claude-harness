@@ -2,7 +2,7 @@
 
 # claude-harness
 
-This is a sanitized snapshot of one person's Claude Code configuration layer: hooks, subagent definitions, an output style, HARD rules, and the routing document (`CLAUDE.md`) that ties them together. It is published as part of a Claude Campus Ambassador application by Chanui Jung, an undergraduate in Chemical and Biological Engineering at Sogang University (GitHub: `steven0224-glitch`). Sibling repos built on top of this harness: `achird`, `ustrade-showcase`, `review-paper-workflow`, `lab-research-workflow`.
+This is a sanitized snapshot of one person's Claude Code configuration layer: hooks, subagent definitions, an output style, HARD rules, and the routing document (`CLAUDE.md`) that ties them together. It is published as part of a Claude Campus Ambassador application by Chaneui Jung, an undergraduate in Chemical and Biological Engineering at Sogang University (GitHub: `steven0224-glitch`). Sibling repos built on top of this harness: `achird`, `ustrade-showcase`, `review-paper-workflow`, `lab-research-workflow`.
 
 Everything here is config and scripts, not a product. It is meant to be read, not installed wholesale: take the pieces that fit your own setup and skip the rest.
 
