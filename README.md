@@ -99,7 +99,7 @@ The author-≠-reviewer rule sits on top of all five: the `verifier` agent (`age
 
 Each file in `lessons/` is named `YYYY-MM-DD-<one-line-lesson>.md`, so the filename alone tells you whether a relevant lesson already exists. `hooks/lessons-index.cjs` injects that name list at every session start, so a lesson gets checked before similar work starts, not after the same mistake repeats.
 
-This repo carries 58 lesson files, a curated subset limited to reusable tool/harness traps: project-internal lessons were left out of the snapshot. A few representative titles: `2026-07-09-hook-stdin-test-escaping.md`, `2026-07-28-node-isdirectory-misses-junctions.md`, `2026-08-15-subagent-concurrency-cap-20.md`, `2026-09-02-gitbash-sed-i-silently-converts-crlf-to-lf.md`.
+This repo carries 58 lesson files, a curated subset limited to reusable tool/environment traps: project-internal lessons were left out of the snapshot. A few representative titles: `2026-07-09-hook-stdin-test-escaping.md`, `2026-07-28-node-isdirectory-misses-junctions.md`, `2026-08-15-subagent-concurrency-cap-20.md`, `2026-09-02-gitbash-sed-i-silently-converts-crlf-to-lf.md`.
 
 ### 7. Fable 5.1 prompting rules
 
