@@ -28,12 +28,17 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import { fileURLToPath } from 'node:url'
 
-const BACKUP_ROOT = path.join(os.homedir(), 'OneDrive', '문서', 'Claude_backup')
-const SKILLS_ROOT = path.join(BACKUP_ROOT, 'claude-shared', 'skills')
+// Roots derive from this file's *real* location (claude-shared/scripts/), so the same script
+// works on Windows (~/OneDrive/문서/Claude_backup) and macOS (~/Library/CloudStorage/OneDrive-*/문서/Claude_backup)
+// whether invoked through the ~/.claude/scripts junction/symlink or the OneDrive path (2026-09-25).
+const SHARED_ROOT = path.resolve(path.dirname(fs.realpathSync(fileURLToPath(import.meta.url))), '..')
+const BACKUP_ROOT = path.resolve(SHARED_ROOT, '..')
+const SKILLS_ROOT = path.join(SHARED_ROOT, 'skills')
 const SCOPED_DIR = '_scoped'
 const MANIFEST = path.join(BACKUP_ROOT, 'skill_sources.json')
-const DOCS_ROOT = path.join(os.homedir(), 'OneDrive', '문서')
+const DOCS_ROOT = path.resolve(BACKUP_ROOT, '..')
 const SCOPE_MAP = path.join(SKILLS_ROOT, SCOPED_DIR, '.scope-map.json')
 
 // ------------------------------------------------------------- scope map ---

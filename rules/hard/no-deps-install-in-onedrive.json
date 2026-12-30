@@ -1,0 +1,27 @@
+{
+  "id": "no-deps-install-in-onedrive",
+  "description": "Block creating node_modules / Python venvs inside the OneDrive tree (2026-09-30: ~50k such files made OneDrive burn CPU)",
+  "enabled": true,
+  "tools": [
+    "Bash"
+  ],
+  "field": "command",
+  "regex": "\\b(npm|pnpm|bun)\\s+(i|install|ci|add)\\b(?![^;&|\\n]*\\s(-g|--global)\\b)|\\byarn\\s+(install|add)\\b|\\bpython[0-9.]*\\s+-m\\s+venv\\b|\\buv\\s+(venv|sync)\\b|\\bvirtualenv\\b",
+  "cwdRegex": "CloudStorage/OneDrive|[\\\\/]OneDrive[\\\\/]",
+  "unlessRegex": "^\\s*(?:python[0-9.]*\\s+-m\\s+venv|uv\\s+venv|virtualenv)\\s+(?:(?:~|\\$HOME|/Users/[^/\\s]+)/\\.venvs/[^\\s\\x22\\x27;&|\\n]+|\"(?:\\$HOME|/Users/[^/\\s]+)/\\.venvs/[^\";&|\\n]+\"|\\x27/Users/[^/\\s]+/\\.venvs/[^\\x27;&|\\n]+\\x27)\\s*$|^\\s*(?:npm|pnpm|bun)\\s+(?:i|install|ci|add)\\s+--prefix\\s+(?:(?:~|\\$HOME|/Users/[^/\\s]+)/(?:dev|\\.work-local)/[^\\s\\x22\\x27;&|\\n]+|\"(?:\\$HOME|/Users/[^/\\s]+)/(?:dev|\\.work-local)/[^\";&|\\n]+\"|\\x27/Users/[^/\\s]+/(?:dev|\\.work-local)/[^\\x27;&|\\n]+\\x27)\\s*$",
+  "flags": "i",
+  "message": "Blocked: this would create node_modules or a Python venv inside OneDrive, which syncs tens of thousands of files and loads the CPU. Put code projects in ~/dev/<name> (back up with git push) and venvs in ~/.venvs/<name>, e.g. `python3 -m venv ~/.venvs/<name>`. Documents may stay in OneDrive.",
+  "examples": {
+    "block": [
+      "npm install",
+      "pnpm add left-pad",
+      "python3 -m venv .venv",
+      "uv sync"
+    ],
+    "pass": [
+      "npm install -g corepack",
+      "npm run build",
+      "python3 -m pip install -r req.txt"
+    ]
+  }
+}

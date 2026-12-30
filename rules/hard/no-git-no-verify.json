@@ -2,9 +2,21 @@
   "id": "no-git-no-verify",
   "description": "Block git commit/push that bypasses hooks with --no-verify",
   "enabled": true,
-  "tools": ["Bash"],
+  "tools": [
+    "Bash"
+  ],
   "field": "command",
   "regex": "git\\s+(commit|push)\\b[^&;|\\n]*--no-verify",
   "flags": "i",
-  "message": "Blocked: --no-verify skips git hooks. CLAUDE.md forbids bypassing hooks unless the user explicitly asks. Remove --no-verify, or get explicit authorization first."
+  "message": "Blocked: --no-verify skips git hooks. CLAUDE.md forbids bypassing hooks unless the user explicitly asks. Remove --no-verify, or get explicit authorization first.",
+  "examples": {
+    "block": [
+      "git commit -m x --no-verify",
+      "git push origin main --no-verify"
+    ],
+    "pass": [
+      "git commit -m \"no-verify flag removed\"",
+      "git log --no-verify-signatures"
+    ]
+  }
 }

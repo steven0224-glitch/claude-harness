@@ -4,7 +4,12 @@
 ' and Shell.Run with window style 0 creates the node console hidden.
 ' ASCII-only on purpose: wscript reads .vbs as ANSI(CP949); UTF-8 Korean
 ' literals would break, so the user path comes from %USERPROFILE% instead.
-Dim sh, home
+' Arguments are forwarded (memory-bank-refresh.cjs passes --skip-summaries).
+Dim sh, home, args, i
 Set sh = CreateObject("WScript.Shell")
 home = sh.ExpandEnvironmentStrings("%USERPROFILE%")
-sh.Run """C:\Program Files\nodejs\node.exe"" """ & home & "\.claude\hooks\memory-bank-sync-multi.mjs""", 0, False
+args = ""
+For i = 0 To WScript.Arguments.Count - 1
+  args = args & " " & WScript.Arguments(i)
+Next
+sh.Run """C:\Program Files\nodejs\node.exe"" """ & home & "\.claude\hooks\memory-bank-sync-multi.mjs""" & args, 0, False

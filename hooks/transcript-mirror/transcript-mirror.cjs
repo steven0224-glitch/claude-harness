@@ -17,7 +17,7 @@ const os = require('os');
 
 const HOST = os.hostname();
 const SRC = path.join(os.homedir(), '.claude', 'projects');
-const TRANS = path.join(os.homedir(), 'OneDrive', '문서', 'Claude_backup', 'claude-shared', 'transcripts');
+const TRANS = path.resolve(__dirname, '..', '..', 'transcripts'); // claude-shared/transcripts, OS 중립 (2026-09-25)
 // memory-bank paths.ts getSuperpowersDir() 와 동일한 우선순위로 conversation-index 위치 결정
 const SUPERPOWERS_DIR = process.env.MEMORY_BANK_CONFIG_DIR || process.env.PERSONAL_SUPERPOWERS_DIR ||
   (process.env.XDG_CONFIG_HOME ? path.join(process.env.XDG_CONFIG_HOME, 'superpowers')
@@ -46,6 +46,9 @@ try {
   const cutoff = Date.now() - MAXAGE_DAYS * 86400000;
   let copied = 0, checked = 0;
   for (const proj of fs.readdirSync(SRC)) {
+    // memory-bank 헤드리스 워커 세션(요약·분류 1회용) — 색인 안 됨(pollution-predicate SLUG), 로컬은 24h TTL 삭제.
+    //   미러하면 OneDrive 에만 영구 누적(2026-09-28: 맥 하루 ~7천 파일 업로드). 미러 제외.
+    if (proj === 'memory-bank-llm' || proj.endsWith('-memory-bank-llm')) continue;
     const projDir = path.join(SRC, proj);
     let st; try { st = fs.statSync(projDir); } catch (_) { continue; }
     if (!st.isDirectory()) continue;

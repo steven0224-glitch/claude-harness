@@ -27,6 +27,15 @@ hand-writing ("말만 하고 턴 끝내지 마", "근거 없는 완료 주장 �
 and complements the regex-only `self-improve` HARD-rule loop (which by design can't
 judge behavioral evidence). Deep-only + fail-open keeps false-positive nags low.
 
+## Classifier stays regex (measured 2026-10-08)
+
+A Haiku 5.5 classifier via `claude -p --model haiku` was timed as a UserPromptSubmit replacement:
+13.9 s / $0.13 per prompt by default (63k cache-write tokens of system prompt + skills), 5.6 s /
+$0.015 with `--setting-sources ""` (still 6.5k tokens of base system prompt). `--bare` loses auth
+("Not logged in"). A direct API call would be ~0.5 s but needs `ANTHROPIC_API_KEY`, which this
+setup doesn't carry. So `classifyPrompt` stays regex; widen `NORMAL_RE`/`DEEP_RE` and pin cases in
+`selftest.cjs` CORPUS instead. Revisit only if an API key appears. Numbers: refs/anthropic-docs/AUDIT-2026-10-08.md.
+
 ## Off switch
 
 - **Kill for one command/session:** set `FABLIZE_GATE_OFF=1` — every hook emits `{}`

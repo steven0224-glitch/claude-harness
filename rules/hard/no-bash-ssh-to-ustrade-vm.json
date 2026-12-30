@@ -1,10 +1,25 @@
 {
   "id": "no-bash-ssh-to-ustrade-vm",
-  "description": "Bash(Git MSYS) ssh는 한글 홈(<you>)을 CP949로 오독해 known_hosts를 못 읽고 GUI TOFU 팝업으로 행 — VM SSH는 PowerShell 툴 전용 (2026-08-01 재발로 승격)",
+  "description": "Bash(Git MSYS) ssh는 한글 홈(<desktop-user>)을 CP949로 오독해 known_hosts를 못 읽고 GUI TOFU 팝업으로 행 — VM SSH는 PowerShell 툴 전용 (2026-08-01 재발로 승격)",
   "enabled": true,
-  "tools": ["Bash"],
+  "platforms": [
+    "win32"
+  ],
+  "tools": [
+    "Bash"
+  ],
   "field": "command",
-  "regex": "\\b(ssh|scp|sftp)\\b[^\\n]*100\\.79\\.248\\.105",
+  "regex": "\\b(ssh|scp|sftp)\\b[^\\n]*<vm-tailscale-ip>",
   "flags": "i",
-  "message": "차단: Bash 툴의 ssh는 Git MSYS ssh라 한글 사용자폴더의 known_hosts를 못 읽어 GUI TOFU 팝업을 띄우고 무한 대기한다(BatchMode면 조용히 실패). ustrade VM(<vm-tailscale-ip>) SSH는 PowerShell 툴로 실행할 것 — System32 OpenSSH가 정상 동작. PowerShell 툴이 없는 서브에이전트는 래퍼 사용: powershell.exe -NoProfile -File C:/Users/Public/claude-shared/scripts/vm_ssh.ps1 \"<원격 명령>\". 근거: lessons/2026-07-24-git-msys-ssh-korean-home-mojibake.md"
+  "message": "차단: Bash 툴의 ssh는 Git MSYS ssh라 한글 사용자폴더의 known_hosts를 못 읽어 GUI TOFU 팝업을 띄우고 무한 대기한다(BatchMode면 조용히 실패). ustrade VM(<vm-tailscale-ip>) SSH는 PowerShell 툴로 실행할 것 — System32 OpenSSH가 정상 동작. PowerShell 툴이 없는 서브에이전트는 래퍼 사용: powershell.exe -NoProfile -File C:/Users/Public/claude-shared/scripts/vm_ssh.ps1 \"<원격 명령>\". 근거: lessons/2026-07-24-git-msys-ssh-korean-home-mojibake.md",
+  "examples": {
+    "block": [
+      "ssh ubuntu@<vm-tailscale-ip> ls",
+      "scp a.txt <vm-tailscale-ip>:/tmp/"
+    ],
+    "pass": [
+      "ssh ubuntu@10.0.0.5 ls",
+      "curl http://<vm-tailscale-ip>:8000/health"
+    ]
+  }
 }

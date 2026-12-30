@@ -45,6 +45,9 @@ function __pidAlive(pid) {
 
 function __acquireLock() {
     try {
+        // 2026-09-25 (mac): parent ~/.claude/run-locks may not exist on a fresh machine;
+        // without it every mkdir(recursive:false) fails and sync is skipped forever.
+        fs.mkdirSync(path.dirname(__lockDir), { recursive: true });
         fs.mkdirSync(__lockDir, { recursive: false });
     }
     catch {

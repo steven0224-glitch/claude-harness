@@ -23,5 +23,5 @@ Remove-Item -LiteralPath (Join-Path $od '.claude.json') -Force -ErrorAction Sile
 2. 양 PC 각각 /logout → 재로그인 — 과거 클라우드 보존분 토큰 무력화
 3. 세션 launch cwd: Claude_backup\.claude 는 사라짐 → 다른 디렉토리에서 claude 실행
    (기존 auto-memory 는 각 PC ~/.claude/projects/ 아래 로컬 보존, 삭제 아님)
-4. 크로스머신 충돌 잔재(*-DESKTOP-88ESLUA*)는 이제 각자 로컬 — 내용 확인 후 개별 정리
+4. 크로스머신 충돌 잔재(*-<pc-name>*)는 이제 각자 로컬 — 내용 확인 후 개별 정리
 '@

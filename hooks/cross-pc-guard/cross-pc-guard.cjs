@@ -7,27 +7,26 @@
 //        겹치면 작업 시작 전 사용자에게 경고하고 진행 여부 확인
 // 설계 노트: 파일 = PC당 1개(교차 쓰기 없음 → OneDrive 충돌 불가), fail-open,
 //           SessionEnd 정리는 생략 — 30분 staleness 가 대신함.
+// SessionStart 는 session-start-runner.cjs 가 run(input) 호출, UserPromptSubmit 은 단독 실행(cli).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { cli } = require('../_hooklib.cjs');
 
-const ACTIVE_DIR = path.join(os.homedir(), 'OneDrive', '문서', 'Claude_backup', 'claude-shared', 'active');
+// claude-shared/active — resolved from this file's real path (Node realpaths the entry point through
+// junctions/symlinks), so it works on Windows and macOS alike (2026-09-25).
+const ACTIVE_DIR = path.resolve(__dirname, '..', '..', 'active');
 const HOST = os.hostname();
 const FRESH_MIN = 30;          // 이 안이면 "다른 PC 활동 중"
 const HEARTBEAT_THROTTLE_MS = 5 * 60 * 1000;
 const WARN_THROTTLE_MS = 30 * 60 * 1000; // 같은 세션에 30분마다 한 번만 경고
 
-try {
-  let input = '';
-  try { input = fs.readFileSync(0, 'utf8'); } catch (_) {}
-  let cwd = '', event = 'UserPromptSubmit', sessionId = '';
-  try {
-    const j = JSON.parse(input);
-    cwd = j.cwd || '';
-    event = j.hook_event_name || event;
-    sessionId = j.session_id || '';
-  } catch (_) {}
+function run(input) {
+  const j = input || {};
+  const cwd = j.cwd || '';
+  const event = j.hook_event_name || 'UserPromptSubmit';
+  const sessionId = j.session_id || '';
 
   fs.mkdirSync(ACTIVE_DIR, { recursive: true });
 
@@ -50,31 +49,31 @@ try {
   for (const f of fs.readdirSync(ACTIVE_DIR)) {
     if (!f.endsWith('.json') || f === HOST + '.json') continue;
     try {
-      const j = JSON.parse(fs.readFileSync(path.join(ACTIVE_DIR, f), 'utf8'));
-      const ageMin = (Date.now() - Date.parse(j.ts)) / 60000;
-      if (ageMin >= 0 && ageMin < FRESH_MIN) others.push({ pc: j.pc || f, cwd: j.cwd || '?', ageMin: Math.round(ageMin) });
+      const o = JSON.parse(fs.readFileSync(path.join(ACTIVE_DIR, f), 'utf8'));
+      const ageMin = (Date.now() - Date.parse(o.ts)) / 60000;
+      if (ageMin >= 0 && ageMin < FRESH_MIN) others.push({ pc: o.pc || f, cwd: o.cwd || '?', ageMin: Math.round(ageMin) });
     } catch (_) {}
   }
-  if (!others.length) process.exit(0);
+  if (!others.length) return null;
 
   // 경고 스로틀 (세션당 30분에 1회, 로컬 temp — 동기화 안 됨)
   if (event !== 'SessionStart') {
     const marker = path.join(os.tmpdir(), `cross-pc-guard-warned-${sessionId || 'nosess'}`);
     try {
       const st = fs.statSync(marker);
-      if (Date.now() - st.mtimeMs < WARN_THROTTLE_MS) process.exit(0);
+      if (Date.now() - st.mtimeMs < WARN_THROTTLE_MS) return null;
     } catch (_) {}
     try { fs.writeFileSync(marker, ''); } catch (_) {}
   }
 
   const lines = others.map(o => `${o.pc} — ${o.ageMin}분 전 활동, cwd: ${o.cwd}`).join(' / ');
   const sameCwd = others.some(o => o.cwd && cwd && o.cwd.toLowerCase() === cwd.toLowerCase());
-  const ctx =
-    `⚠ [cross-pc-guard] 다른 PC 세션 활동 감지: ${lines}.` +
+  return `⚠ [cross-pc-guard] 다른 PC 세션 활동 감지: ${lines}.` +
     (sameCwd ? ' **같은 작업 디렉토리다 — 충돌 위험 높음.**' : '') +
     ' 이번 작업이 공유 자원(같은 wip 파일, 같은 repo/프로젝트 트리, settings.json, claude-shared, memory)을 건드린다면' +
-    ' OneDrive 는 락 없이 사후 머지라 조용한 충돌본이 생긴다 — 그런 작업이면 시작 전에 반드시 사용자에게 경고하고 진행 여부를 확인할 것.' +
+    ' OneDrive 는 락 없이 사후 머지라 조용한 충돌본이 생긴다 — 그런 작업이면 시작 전에 사용자에게 경고하고 진행 여부를 확인할 것.' +
     ' 겹치지 않는 작업이면 이 경고는 무시.';
-  console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: ctx } }));
-} catch (_) { /* fail-open */ }
-process.exit(0);
+}
+
+module.exports = { run };
+if (require.main === module) cli(run, 'UserPromptSubmit');

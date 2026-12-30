@@ -87,10 +87,10 @@ function acquireLock() {
 // --- fix (1): cwd isolation -------------------------------------------------
 // Claude Code names a project dir by replacing every non-alphanumeric char in the
 // cwd with '-'. Verified against two live slugs on this machine:
-//   C:/Users/<you>\OneDrive\문서\Claude_backup
-//     -> C--Users-<you>-OneDrive----Claude-backup
-//   C:/Users/<you>\.claude_real\plugins\memory-bank
-//     -> C--Users-<you>--claude-real-plugins-memory-bank
+//   C:\Users\<laptop-user>\OneDrive\문서\Claude_backup
+//     -> C--Users-<laptop-user>-OneDrive----Claude-backup
+//   C:\Users\<laptop-user>\.claude_real\plugins\memory-bank
+//     -> C--Users-<laptop-user>--claude-real-plugins-memory-bank
 function slugForCwd(cwd) {
   return cwd.replace(/[^A-Za-z0-9]/g, '-');
 }
@@ -102,9 +102,9 @@ function isolateCwd() {
   // The slug must come from the REAL path, not process.cwd(). ~/.claude is an NTFS
   // junction to .claude_real on this box; process.cwd() keeps the junction path but
   // the agent SDK records the resolved one. Measured 2026-07-29 with a one-call probe:
-  //   process.cwd()      C:/Users/<you>\.claude\summary-backfill-cwd
-  //   fs.realpathSync()  C:/Users/<you>\.claude_real\summary-backfill-cwd
-  //   dir created        C--Users-<you>--claude-real-summary-backfill-cwd  <- realpath
+  //   process.cwd()      C:\Users\<laptop-user>\.claude\summary-backfill-cwd
+  //   fs.realpathSync()  C:\Users\<laptop-user>\.claude_real\summary-backfill-cwd
+  //   dir created        C--Users-<laptop-user>--claude-real-summary-backfill-cwd  <- realpath
   let real = process.cwd();
   try { real = fs.realpathSync(dir); } catch {}
   return { cwd: process.cwd(), real, slug: slugForCwd(real) };

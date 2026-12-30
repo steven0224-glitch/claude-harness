@@ -162,7 +162,10 @@ function classifyPathKind(pathValue) {
 // ---------------------------------------------------------------- task classify
 const QUICK_RE = /\b(quick|brief|briefly|simple|simply|just explain|explain only|review only|direction|check only|no edits|do not edit)\b|간단히|빠르게|설명만|검토만|방향|확인만/i;
 const DEEP_RE = /\b(deep|thorough|thoroughly|exhaustive|end-to-end|production-ready|deploy|deployment|migration|database|auth|security|refactor|large|complex|implement the plan)\b|끝까지|철저|전부|전체|배포|마이그레이션|인증|보안|리팩터/i;
-const NORMAL_RE = /\b(implement|fix|debug|change|edit|create|build|test|lint|review|update)\b|구현|수정|고쳐|디버그|작성|생성|테스트|검증/i;
+// 2026-10-08: widened with plain change verbs (rename/add/remove/…, 추가/바꿔/…) that fell through to the default `quick`.
+// normal never blocks; it adds a one-line verification nudge to the prompt context. Korean stems have no word boundary,
+// so ambiguous ones (정리 = tidy or summarize, 넣어/빼 = insert or "except") stay out (review 2026-10-08 a2).
+const NORMAL_RE = /\b(implement|fix|debug|change|edit|create|build|test|lint|review|update|rename|add|remove|delete|move|rewrite|replace|clean|sort|format|write)\b|구현|수정|고쳐|디버그|작성|생성|테스트|검증|추가|삭제|제거|바꿔|바꾸|교체|옮겨|이동|정렬/i;
 
 function classifyPrompt(prompt) {
   const text = prompt || '';
@@ -181,6 +184,9 @@ function classifyPrompt(prompt) {
 
 function contextForMode(mode, riskFlags) {
   const lines = [`fablize gate — task mode: ${mode}.`];
+  // 2026-12-16 사용자 지시: 설치한 스킬을 이름 없이도 자동으로 쓰게. 매 턴 "concise" 압력이 스킬 호출을 눌러서(자연 질문 5개 중 2개만 호출) 같은 자리에 둔다.
+  // 같은 날 강화: 지식·조언 질문(어떤 검정·도구, X vs Y)은 기준선 5개 중 1개만 호출.
+  lines.push('If a listed skill\'s description covers this request\'s library, file format, method, analysis or domain, call the Skill tool for it before answering. Knowledge and advice questions count ("which test, model or tool", "how do I", "X or Y", "when to use X"). "Concise" shapes the reply, not whether to load the skill.');
   if (riskFlags && riskFlags.length) lines.push('Risk flags: ' + riskFlags.join(', ') + '.');
   if (mode === 'quick') lines.push('Keep it concise; no forced verification.');
   else if (mode === 'normal') lines.push('If files change, run one relevant verification command or state why none applies.');
@@ -190,6 +196,7 @@ function contextForMode(mode, riskFlags) {
 }
 
 // ---------------------------------------------------------------- tool-result parse
+// Not referenced by the gate: verification is judged by isVerificationCommand() below (2026-11-20).
 const VERIFY_RE = /\b(pytest|unittest|go\s+test|cargo\s+test|npm\s+test|pnpm\s+test|yarn\s+test|bun\s+test|mvn\s+test|gradle\s+test|rspec|vitest|jest|playwright|cypress|lint|eslint|ruff|flake8|mypy|pyright|tsc|typecheck|build|check|validate|verify|json\.tool|py_compile|curl)\b/i;
 // Last-resort scan, used ONLY when the tool envelope yields no verdict (see
 // envelopeStatus). Bare `failed`/`failure` are deliberately NOT here: they occur
@@ -211,6 +218,20 @@ const FAILURE_RE = new RegExp([
 ].join('|'), 'i');
 const SUCCESS_RE = /\b(passed|success|succeeded|0 failed|build completed|done|valid)\b/i;
 const MUTATING_BASH_RE = /\b(apply_patch|python\s+.*\s+-m\s+compileall|chmod|mkdir|mv|cp|rm|touch|npm\s+run\s+build|pnpm\s+build|yarn\s+build)\b/i;
+
+// In-place edits through Bash (sed -i, perl -pi, git apply). Quoted text is blanked first, so a
+// script body or a grep pattern that merely contains "sed -i" does not count.
+// shortcut: an edit nested in quotes (bash -c "sed -i ...") is missed, and a docs-only sed -i
+// counts as 'other'; parse the file arguments if either starts to matter.
+function editsInPlace(command) {
+  const bare = String(command || '').replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, "''");
+  return bare.split(/[;&|\n]/).some((part) => {
+    if (/(?:^|[\s/])g?sed\s(?:.*\s)?(?:-[a-zA-Z]*i|--in-place)/.test(part)) return true;
+    if (/(?:^|[\s/])perl\s(?:.*\s)?-(?![MmIeE])[0-9a-zA-Z]*i/.test(part)) return true;
+    return /(?:^|[\s/])git\s(?:-[Cc]\s+\S+\s+)*apply\b/.test(part)
+      && (!/\s--(?:check|stat|numstat|summary)\b/.test(part) || /\s--apply\b/.test(part));
+  });
+}
 
 function responseText(value, limit) {
   limit = limit || 4000;
@@ -247,20 +268,28 @@ function commandFromInput(input) {
 // So the exit status is fully recoverable without reading the program's output.
 // Returns true/false when the envelope is conclusive, null when it is not.
 function envelopeStatus(input) {
+  if (input._codex_status_unavailable === true) return null;
   for (const c of [input, input.tool_response]) {
     if (c && typeof c === 'object') {
+      if (c.interrupted === true || c.is_error === true || c.isError === true) return false;
       for (const k of ['success', 'ok']) if (typeof c[k] === 'boolean') return c[k];
       for (const k of ['exit_code', 'exitCode', 'returncode', 'status']) {
         const v = c[k];
         if (Number.isInteger(v)) return v === 0;
-        if (typeof v === 'string' && /^\d+$/.test(v)) return parseInt(v, 10) === 0;
+        if (typeof v === 'string' && /^-?\d+$/.test(v)) return parseInt(v, 10) === 0;
       }
     }
   }
   const r = input.tool_response;
   if (String(input.tool_name || '') === 'Bash') {
     // Narrow to Bash: this is a Claude-Code-specific envelope fact, not a general one.
-    if (typeof r === 'string') return !/^\s*Error\b/i.test(r);
+    if (typeof r === 'string') {
+      if (/^\s*Error\b/i.test(r)) return false;
+      const status = r.match(/^(?:(?:Chunk ID|Wall time):[^\n]*\n)*(?:Process exited with code|Exit code:)\s*(-?\d+)(?:\s*\n|$)/);
+      if (status) return Number(status[1]) === 0;
+      return null;
+    }
+    if (r && typeof r === 'object' && r.session_id != null) return null;
     if (r && typeof r === 'object' && ('stdout' in r || 'stderr' in r)) return true;
   }
   return null;
@@ -274,7 +303,18 @@ function exitSuccess(input, text) {
   return null;
 }
 
-function isVerificationCommand(command) { return VERIFY_RE.test(command || ''); }
+function isVerificationCommand(command) {
+  // shortcut: recognize standalone test commands; shell wrappers need an explicit test script.
+  const cmd = String(command || '').trim();
+  if (!cmd || /[\n;&|<>`]/.test(cmd)) return false;
+  if (/(?:^|\s)(?:--help|--version|--collect-only|--listTests|-h|-V)(?:\s|$)/.test(cmd)) return false;
+  return /^(?:\S*\/)?(?:pytest|ruff|eslint|mypy|pyright|tsc|vitest|jest)\b/.test(cmd)
+    || /^(?:\S*\/)?python[\d.]*\s+-m\s+(?:pytest|unittest|py_compile|json\.tool)\b/.test(cmd)
+    || /^(?:go|cargo|npm|pnpm|yarn|bun|mvn|gradle)\s+(?:run\s+)?(?:test|check|lint|typecheck|build)\b/.test(cmd)
+    || /^(?:\S*\/)?(?:node|python[\d.]*)\s+[^\s;]+(?:selftest|test|check|validate|verify)[^\s;]*\.(?:cjs|mjs|js|py)(?:\s|$)/.test(cmd)
+    // flag form (2026-11-20): `node hooks/x.cjs --selftest` was not counted, so a verified turn got blocked.
+    || /^(?:\S*\/)?(?:node|python[\d.]*)\s+[^\s;]+\.(?:cjs|mjs|js|py)\s+--(?:selftest|self-test|check|verify)(?:\s|$)/.test(cmd);
+}
 
 // Response text must come from the tool's OUTPUT, never its INPUT arguments.
 // When tool_response is absent, fall back to the payload MINUS tool_input so an
@@ -293,7 +333,7 @@ function detectFailure(input) {
   // For file-editing tools a real failure surfaces as a status field (success/
   // ok/exit_code), not as content keywords — so don't keyword-scan their bodies.
   const text = isFileEdit ? '' : responseText(responseSource(input));
-  const success = exitSuccess(input, text);
+  const success = input._codex_status_unavailable ? envelopeStatus(input) : exitSuccess(input, text);
   // Only `false`. `null` means nothing observable said failure — and exitSuccess has
   // already run FAILURE_RE, so re-testing it here would just be dead code.
   if (success === false) {
@@ -306,7 +346,10 @@ function changedPaths(input) {
   const toolName = String(input.tool_name || '');
   const ti = input.tool_input;
   const paths = [];
+  if (!['Edit', 'Write', 'NotebookEdit', 'MultiEdit'].includes(toolName)) return paths;
+  if (envelopeStatus(input) === false) return paths;
   if (ti && typeof ti === 'object' && ti.file_path) paths.push(String(ti.file_path));
+  if (ti && typeof ti === 'object' && Array.isArray(ti.file_paths)) paths.push(...ti.file_paths.map(String));
   if (['Edit', 'Write', 'NotebookEdit', 'MultiEdit'].includes(toolName)) return paths.length ? paths : ['edit'];
   return paths;
 }
@@ -319,15 +362,17 @@ function changedKinds(input) {
   }
   const toolName = String(input.tool_name || '');
   const command = commandFromInput(input);
-  if (toolName === 'Bash' && MUTATING_BASH_RE.test(command)) return ['other'];
+  if (toolName === 'Bash' && (MUTATING_BASH_RE.test(command) || editsInPlace(command))) return ['other'];
   return [];
 }
 
 function verificationRecord(input) {
+  if (input.tool_name !== 'Bash') return null;
   const command = commandFromInput(input);
   if (!command || !isVerificationCommand(command)) return null;
   const text = responseText(responseSource(input), 1000);
-  const success = exitSuccess(input, text);
+  // A passing phrase in output is not a process completion signal.
+  const success = envelopeStatus(input);
   return {
     command: redact(command, 220),
     success: success === null ? null : Boolean(success),
@@ -354,7 +399,8 @@ function repeatedFailure(failures, threshold) {
 
 // ---------------------------------------------------------------- stop decision
 function hasSuccessfulVerification(led) {
-  return (led.verification_results || []).some((r) => r && r.success === true);
+  const results = led.verification_results || [];
+  return results.length > 0 && results[results.length - 1].success === true;
 }
 
 function docsOnly(led) {

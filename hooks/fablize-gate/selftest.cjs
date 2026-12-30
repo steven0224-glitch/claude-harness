@@ -29,9 +29,44 @@ ok(L.classifyPrompt('이 함수 구현해줘').mode === 'normal', 'KO normal');
 ok(L.classifyPrompt('리팩터 전체 모듈').mode === 'deep', 'KO deep (리팩터/전체)');
 ok(L.classifyPrompt('migrate the database schema').risks.includes('database'), 'db risk flagged');
 
+// ---- corpus (2026-10-08, audit B gap 3): intent-labelled prompts that pin the classifier.
+// Only cases where current behaviour matches intent are asserted. KNOWN_GAP lists the
+// mismatches found the same day — change verbs missing from NORMAL_RE fall through to the
+// default `quick`, so those edits are never gated. Policy call; not fixed here. Promote a
+// KNOWN_GAP row into CORPUS when NORMAL_RE is widened.
+const CORPUS = [
+  ['인증 모듈 리팩터해줘', 'deep'], ['배포 스크립트 고쳐줘', 'deep'], ['DB 스키마 마이그레이션 추가해줘', 'deep'],
+  ['refactor the payment service end-to-end', 'deep'], ['implement the plan in specs/001', 'deep'],
+  ['보안 취약점 전부 고쳐', 'deep'], ['production hotfix for the login bug', 'deep'],
+  ['이 서비스 전체 테스트 커버리지 올려줘 끝까지', 'deep'],
+  ['간단히 배포 스크립트 설명해줘', 'deep'], // risk wins over quick wording (by design)
+  ['이 함수 구현해줘', 'normal'], ['버그 고쳐줘: TypeError in parse()', 'normal'], ['add a unit test for parseDate', 'normal'],
+  ['fix the failing test in test_api.py', 'normal'], ['update the version string to 1.4.2', 'normal'],
+  // promoted from KNOWN_GAP 2026-10-08 after NORMAL_RE was widened
+  ['rename foo to bar in utils.py', 'normal'], ['README 에 설치 절 추가해줘', 'normal'], ['CSS 색상 변수로 바꿔줘', 'normal'],
+  ['간단히 설명만 해줘', 'quick'], ['what does this function do?', 'quick'], ['이 에러 뭐야?', 'quick'],
+  ['quick question: is this thread-safe?', 'quick'], ['검토만 해줘, 수정 금지', 'quick'], ['한글로 말해라', 'quick'],
+  ['방향만 잡아줘', 'quick'], ['review only, no edits', 'quick'],
+];
+for (const [p, m] of CORPUS) ok(L.classifyPrompt(p).mode === m, `corpus: ${m} :: ${p}`);
+const KNOWN_GAP = [ // want normal, currently quick — '정리' left out of NORMAL_RE on purpose (also means "summarize")
+  '이 파일 정리해줘',
+];
+for (const p of KNOWN_GAP) ok(L.classifyPrompt(p).mode === 'quick', `known-gap still quick (flip when NORMAL_RE widened): ${p}`);
+
+// documented weakness (audit B gap 1): a verification-looking command unrelated to the edited
+// file still counts as verification. Flip this expectation if VERIFY_RE is narrowed.
+ok(L.verificationRecord({ tool_name: 'Bash', tool_input: { command: 'curl -s https://example.com' }, tool_response: { stdout: 'ok', exit_code: 0 } }) === null, 'unrelated curl is not verification');
+
 // ---- unit: evidence parsing
 ok(JSON.stringify(L.changedKinds({ tool_name: 'Write', tool_input: { file_path: 'a/b/foo.py' } })) === JSON.stringify(['code']), 'py -> code');
 ok(JSON.stringify(L.changedKinds({ tool_name: 'Write', tool_input: { file_path: 'README.md' } })) === JSON.stringify(['docs']), 'md -> docs');
+// in-place edits through Bash must count as changes, or a pass recorded before them stays valid (2026-12-27)
+const bashKinds = (command) => L.changedKinds({ tool_name: 'Bash', tool_input: { command } });
+for (const c of ["sed -i '' s/a/b/ app.py", "sed -E -i.bak s/a/b/ x.js", 'sed --in-place s/a/b/ x', 'perl -pi -e s/a/b/ x.py', 'git apply fix.patch',
+  "sed -e 's|a|b|' -i '' f.py", 'sed --regexp-extended -i s/a/b/ f', "perl -0777 -pi -e 's/a/b/' f", "perl -pe 's/a/b/' -i f", 'git -C repo apply p.diff', 'git apply --stat --apply p', "find . -name '*.py' | xargs sed -i '' s/a/b/"]) ok(bashKinds(c)[0] === 'other', `in-place edit -> changed: ${c}`);
+for (const c of ['sed -n 1,5p app.py', 'sed -E s/a/b/ app.py', 'perl -ne print app.py', 'git apply --check fix.patch',
+  'git apply -v --check p', 'git apply --numstat p', 'perl -I lib x.pl', 'perl -MList::Util=sum -e 1', "grep -rn 'sed -i' hooks", 'sed -n 1,5p a.py | grep -i foo', "sed -n '/ -i/p' a.py"]) ok(bashKinds(c).length === 0, `read-only -> unchanged: ${c}`);
 ok(L.verificationRecord({ tool_name: 'Bash', tool_input: { command: 'pytest -q' }, tool_response: { stdout: '3 passed', exit_code: 0 } }).success === true, 'pytest pass recorded');
 ok(L.verificationRecord({ tool_name: 'Bash', tool_input: { command: 'ls' } }) === null, 'non-verify cmd -> null');
 ok(L.detectFailure({ tool_response: { stdout: 'Traceback (most recent call last)' } }) !== null, 'traceback -> failure');
@@ -115,6 +150,13 @@ const stopC = execFileSync(process.execPath, [path.join(HERE, 'gate-stop.cjs')],
   encoding: 'utf8',
 });
 ok(JSON.parse(stopC.trim() || '{}').decision === undefined, 'E2E: FABLIZE_GATE_OFF disables block');
+
+// Scenario D (2026-11-20 false positive): a passing `--selftest` run counts as verification.
+run('gate-prompt.cjs', Object.assign({ prompt: 'refactor the auth module thoroughly' }, base));
+run('gate-posttool.cjs', Object.assign({ tool_name: 'Write', tool_input: { file_path: 'src/auth.py' }, tool_response: { success: true } }, base));
+run('gate-posttool.cjs', Object.assign({ tool_name: 'Bash', tool_input: { command: 'node hooks/self-improve/rule-guard.cjs --selftest' }, tool_response: { stdout: 'rule-guard selftest: 43 examples, 0 bad', exit_code: 0 } }, base));
+const stopD = run('gate-stop.cjs', Object.assign({ stop_hook_active: false }, base));
+ok(stopD.decision !== 'block', 'E2E: passing --selftest counts as verification');
 
 try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {}
 console.log(`fablize-gate selftest: ${n} assertions passed`);

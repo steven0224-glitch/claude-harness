@@ -1,11 +1,11 @@
-# onedrive-redesign-88eslua.ps1 — 런북 §4 자동화 (DESKTOP-88ESLUA 전용)
+# onedrive-redesign-88eslua.ps1 — 런북 §4 자동화 (<pc-name> 전용)
 # 근거: claude-shared\plans\onedrive-shared-redesign.md
 # 전제(순서대로): ① claude-shared 동기화 완료(탐색기 초록 체크) ② 플레이스홀더 hydrate
 #                 ③ OneDrive 일시중지 ④ 모든 Claude 세션 종료 ⑤ 관리자 PowerShell
 # 사용: 관리자 pwsh 에서  .\onedrive-redesign-88eslua.ps1        (검사만: -DryRun)
 param([switch]$DryRun)
 $ErrorActionPreference = 'Stop'
-if ($env:COMPUTERNAME -eq 'DESKTOP-TSEG3ND') { throw '이 스크립트는 88ESLUA용. TSEG3ND는 07-11 완료·검증됨.' }
+if ($env:COMPUTERNAME -eq '<pc-name>') { throw '이 스크립트는 88ESLUA용. TSEG3ND는 07-11 완료·검증됨.' }
 
 $od     = Join-Path $env:OneDrive '문서\Claude_backup'
 $src    = Join-Path $od '.claude'

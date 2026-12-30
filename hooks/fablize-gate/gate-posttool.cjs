@@ -19,6 +19,8 @@ L.readStdinJson((input) => {
       if (kinds.length) {
         l.changed_files_seen = true;
         L.addUnique(l, 'change_kinds', kinds);
+        l.verification_results = [];
+        l.verification_commands = [];
       }
       if (verification) {
         l.verification_results.push(verification);

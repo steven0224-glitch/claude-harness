@@ -14,7 +14,8 @@
  * A hook must never break the session: every path exits 0 with valid JSON.
  *
  * Canonical source: shared/update-hook/ in the gptaku_plugins repo.
- * Do not edit per-plugin copies; edit the canonical file and re-run the deploy.
+ * LOCAL DIVERGENCE (2026-09-07): wrapped as run(input) -> string|null so
+ * session-start-runner.cjs can call it in-process; standalone behaviour unchanged.
  */
 
 const fs = require('fs');
@@ -29,36 +30,12 @@ const STATE_DIR = path.join(CONFIG_DIR, '.gptaku-update');
 const CACHE_FILE = path.join(STATE_DIR, 'check-cache.json');
 const CACHE_MS = 24 * 60 * 60 * 1000;
 
-function emitSilent() {
-  process.stdout.write(JSON.stringify({ continue: true, suppressOutput: true }));
-  process.exit(0);
-}
-
-function emitNotice(text) {
-  process.stdout.write(JSON.stringify({
-    continue: true,
-    hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text },
-  }));
-  process.exit(0);
-}
-
 function git(args, timeoutMs) {
   return execFileSync('git', ['-C', MARKETPLACE, ...args], {
     encoding: 'utf-8',
     timeout: timeoutMs || 4000,
     stdio: ['ignore', 'pipe', 'ignore'],
   }).trim();
-}
-
-function readSessionId() {
-  try {
-    const raw = fs.readFileSync(0, 'utf-8');
-    if (!raw) return '';
-    const j = JSON.parse(raw);
-    return j.session_id || j.sessionId || '';
-  } catch {
-    return '';
-  }
 }
 
 // Returns true if THIS process claimed the session (i.e. it should do the work).
@@ -110,33 +87,41 @@ function getRemoteShaCached() {
   return '';
 }
 
-try {
-  const sessionId = readSessionId();
+// Returns the notice text, or null when silent.
+function run(input) {
+  const j = input || {};
+  const sessionId = j.session_id || j.sessionId || '';
 
   try { fs.mkdirSync(STATE_DIR, { recursive: true }); } catch {}
 
-  if (!claimSession(sessionId)) emitSilent();
-
-  if (!fs.existsSync(path.join(MARKETPLACE, '.git'))) emitSilent(); // not a git marketplace install
+  if (!claimSession(sessionId)) return null;
+  if (!fs.existsSync(path.join(MARKETPLACE, '.git'))) return null; // not a git marketplace install
 
   let localSha = '';
   try { localSha = git(['rev-parse', 'HEAD']); } catch {}
-  if (!localSha) emitSilent();
+  if (!localSha) return null;
 
   const remoteSha = getRemoteShaCached();
-
   if (remoteSha && localSha && remoteSha !== localSha) {
     const lo = localSha.slice(0, 7);
     const re = remoteSha.slice(0, 7);
-    emitNotice(
-      '[GPTAKU 플러그인 업데이트 있음] gptaku-plugins 마켓플레이스에 새 커밋이 있습니다 ' +
+    return '[GPTAKU 플러그인 업데이트 있음] gptaku-plugins 마켓플레이스에 새 커밋이 있습니다 ' +
       '(로컬 ' + lo + ' → 리모트 ' + re + '). ' +
       '/plugin 메뉴에서 gptaku-plugins 마켓플레이스를 업데이트하거나, ' +
-      '마켓플레이스 클론에서 git pull 후 Claude Code를 재시작하세요.'
-    );
+      '마켓플레이스 클론에서 git pull 후 Claude Code를 재시작하세요.';
   }
+  return null;
+}
 
-  emitSilent();
-} catch {
-  emitSilent();
+module.exports = { run };
+
+if (require.main === module) {
+  let input = {};
+  try { input = JSON.parse(fs.readFileSync(0, 'utf-8') || '{}') || {}; } catch { input = {}; }
+  let text = null;
+  try { text = run(input); } catch { text = null; }
+  process.stdout.write(JSON.stringify(text
+    ? { continue: true, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text } }
+    : { continue: true, suppressOutput: true }));
+  process.exit(0);
 }

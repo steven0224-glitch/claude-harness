@@ -1,0 +1,41 @@
+{
+  "id": "ask-recursive-delete",
+  "description": "Ask before any recursive delete. permissions.ask only prefix-matches `rm -rf`/`rm -fr`, so `rm -r`, `rm -Rf`, `rm -f -r`, `rm --recursive`, `/bin/rm`, `\\rm`, `sudo|xargs rm`, `cd x && rm -rf` and `find -delete` slipped through. Detector ported from Heoooooon/lazy-starter-kit scripts/ai/shell-command-guard.js (2026-10-12); `git rm` exempt (recoverable). unlessRegex (2026-12-29 사용자 요청): 명령 전체가 `rm -r`/`rm -rf` 하나이고 대상이 모두 세션 scratchpad 아래 절대경로(`/private/tmp/claude-501/<프로젝트>/<세션>/scratchpad/<이름>`, `..`·변수·와일드카드 없음)일 때만 묻지 않는다.",
+  "enabled": true,
+  "decision": "ask",
+  "tools": [
+    "Bash"
+  ],
+  "field": "command",
+  "regex": "(?<!\\bgit)(?:^|[\\s;&|()'\"\\x60])(?:[^\\s;&|()'\"\\x60]+/)?\\\\?rm(?=\\s)[^;&|)\\n]*?\\s(?:--recursive|-[a-z{},]*r[a-z{},]*)(?=[\\s;&|)'\"\\x60]|$)|(?:^|[\\s;&|()'\"\\x60])find\\s[^;&|\\n]*\\s-delete(?=[\\s;&|)]|$)",
+  "flags": "i",
+  "message": "재귀 삭제 명령입니다. 대상 경로가 의도한 것인지 확인하세요 (OneDrive 하위는 클라우드 사본도 함께 지워집니다).",
+  "examples": {
+    "block": [
+      "rm -r build",
+      "rm -Rf node_modules",
+      "rm -f -r dist",
+      "rm --recursive out",
+      "/bin/rm -rf x",
+      "\\rm -rf x",
+      "sudo rm -r /tmp/a",
+      "cd /tmp && rm -rf build",
+      "ls | xargs rm -rf",
+      "find . -name '*.pyc' -delete",
+      "find . -type f -exec rm -rf {} +",
+      "rm -r{f,} x"
+    ],
+    "pass": [
+      "rm file.txt",
+      "rm -f a.log",
+      "git rm -r --cached dir",
+      "rmdir -p a/b",
+      "grep -r foo .",
+      "rm x && ls -R",
+      "find . -name x -print",
+      "npm run build",
+      "echo farm -r"
+    ]
+  },
+  "unlessRegex": "^\\s*rm\\s+-[rf]{1,2}(?:\\s+[\"']?(?:/private)?/tmp/claude-501/[^/\\s;&|<>$`'\"\\\\*?]+/[^/\\s;&|<>$`'\"\\\\*?]+/scratchpad/(?:(?!\\.\\.)[^\\s;&|<>$`'\"\\\\*?])+[\"']?)+\\s*$"
+}
