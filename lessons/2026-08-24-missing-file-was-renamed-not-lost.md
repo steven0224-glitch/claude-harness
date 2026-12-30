@@ -17,7 +17,7 @@ Energy-Efficient Stripping fo full.md` 라는 **긴 이름**으로. 링크가 �
 md 501개 중 128개만 스캔하고도 "스캔 완료"로 보였다 —
 `lessons/2026-07-28-node-isdirectory-misses-junctions` 와 같은 함정.
 `fs.statSync(p).isDirectory()` 로 바꾸자 501개가 잡혔고, 그 순간
-`[[PEUF·막분리 문헌 라이브러리]]` 같은 "깨진" 링크 12건이 한꺼번에 정상으로 바뀌었다.
+`[[문헌 라이브러리]]` 같은 "깨진" 링크 12건이 한꺼번에 정상으로 바뀌었다.
 
 **2단계: 신호가 있었는데 읽지 않았다.** note.md 에 `source_text_sha256` 이 **이미 있었다.**
 full.md 가 한 번도 없었다면 그 해시는 존재할 수 없다 — 즉 "예전에 있었다"는 증거였다.

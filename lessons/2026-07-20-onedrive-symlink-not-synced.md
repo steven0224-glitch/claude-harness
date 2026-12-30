@@ -4,12 +4,12 @@
 ADHD output-style을 노트북에서 설치(파일+심링크+설정) 후 데스크탑에서 검증하려던 상황.
 데스크탑에 와보니 settings.json의 `outputStyle`은 켜져 있는데 `~/.claude/output-styles`가 없음.
 wip의 사전 점검("데스크탑에서 열기 전 claude-shared/ 동기화 확인")은 **반대 시나리오**(심링크는 있는데 대상 파일이 없는 경우)만 대비 — 실제로는 파일은 동기화됐고 심링크가 없었다.
-추가로 wip 3곳이 "데스크탑=DESKTOP-88ESLUA"라 적었는데 실측하니 이 머신(TSEG3ND)이 데스크탑.
+추가로 wip 3곳이 "데스크탑=<laptop-pc>"라 적었는데 실측하니 이 머신(<desktop-pc>)이 데스크탑.
 
 ## 접근
 1. `Test-Path`로 대상 파일 동기화 확인 → True (OneDrive 동기화는 정상)
 2. `Get-Item ~/.claude/output-styles` → 없음. `Get-Item settings.json | Select LinkType,Target` → claude-shared로 가는 SymbolicLink → 설정이 "동기화"된 게 아니라 **공유 파일이라 원래 하나**임을 확인
-3. 호스트명 모순(wip: 88ESLUA=데스크탑 vs 현재 세션: TSEG3ND) → `(Get-CimInstance Win32_SystemEnclosure).ChassisTypes` = 3(Desktop), `PCSystemType` = 1 → 하드웨어 실측으로 확정. 노트북=88ESLUA로 wip 정정
+3. 호스트명 모순(wip: <laptop-pc>=데스크탑 vs 현재 세션: <desktop-pc>) → `(Get-CimInstance Win32_SystemEnclosure).ChassisTypes` = 3(Desktop), `PCSystemType` = 1 → 하드웨어 실측으로 확정. 노트북=<laptop-pc>로 wip 정정
 4. `New-Item -ItemType Junction`으로 데스크탑에 링크 재생성 → `Get-ChildItem`으로 해소 확인
 
 ## 결정 근거

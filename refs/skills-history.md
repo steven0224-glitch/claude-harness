@@ -34,7 +34,7 @@
 
 ## 프로젝트 스코핑 적용 현황 / 디자인 클러스터 감축 (2026-07-30)
 
-- 적용 현황(데스크탑 실측): 트레이딩 55 → `Projects/미국주식 자동매매`, 과학·논문 35 → `Projects/서강`, `paper-final-check` 1 → `서강/심종설 리뷰논문 작성` **하위 프로젝트**(특례). astropy·pydicom 은 이후 `_archive` 로 이동. 2026-07-30 데스크탑 `--rebuild-links` 91/91 수복 실측.
+- 적용 현황(데스크탑 실측): 트레이딩 55 → `Projects/미국주식 자동매매`, 과학·논문 35 → `Projects/서강`, `paper-final-check` 1 → `서강/리뷰논문 작성` **하위 프로젝트**(특례). astropy·pydicom 은 이후 `_archive` 로 이동. 2026-07-30 데스크탑 `--rebuild-links` 91/91 수복 실측.
 - 디자인 클러스터 감축: `banner-design`·`slides` 는 `design`(ckm v2.1.0)에 바이트 동일 내장 확인 후 아카이브(해시 대조 완료). `design-taste-frontend`(랜딩 전용 979줄)는 `frontend-ui-design-critique`(전 영역 엔진)와 임무 중복이라 아카이브(MANAGED `taste-skill` — alias 설정됨). 웹 UI 스킬은 대시보드·achird-local 등 다중 프로젝트가 쓰므로 **전역 유지가 결론** — 한 프로젝트 스코프 금지.
 
 ## GitNexus 1.6.9 도입 상세 (2026-07-30, 판정일 2026-08-13)

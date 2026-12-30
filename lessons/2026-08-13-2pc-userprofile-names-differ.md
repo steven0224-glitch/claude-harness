@@ -4,14 +4,14 @@
 
 | PC | hostname | `$env:USERPROFILE` |
 |---|---|---|
-| 노트북 (LG Gram 16Z90S) | `DESKTOP-88ESLUA` | `C:/Users/<you>` |
-| 데스크탑 | `DESKTOP-TSEG3ND` | `C:/Users/<you>` |
+| 노트북 (노트북 기종) | `<laptop-pc>` | `C:/Users/<you>` |
+| 데스크탑 | `<desktop-pc>` | `C:/Users/<you>` |
 
 **hostname 으로 기종을 판별하지 마라.** 둘 다 `DESKTOP-*` 다 (윈도우 기본 작명). 실제 판별:
 
 ```powershell
 (Get-CimInstance Win32_SystemEnclosure).ChassisTypes   # 10 = Notebook
-(Get-CimInstance Win32_ComputerSystem).Model           # LGES 16Z90S-GA5IL
+(Get-CimInstance Win32_ComputerSystem).Model           # <model>
 ```
 
 ## 함정

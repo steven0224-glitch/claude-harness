@@ -55,7 +55,7 @@ transcript-mirror 훅(SessionStart · SessionEnd)이 자기 대화를 `claude-sh
    - (2026-07-08~08-01 회귀) 두 fact 훅의 `settings.json` 배선이 팝업 수정 때 통째로 삭제돼 fact 추출이 3주간 0건이었다.
      배선은 2026-08-01 복구(SessionStart t=15 / SessionEnd t=30).
    - (구) `dist/sync-cli.js` 소스 순회 루프 패치는 폐기. 멀티소스 sync 진입점은 이제 사용자 소유 `hooks/memory-bank-sync-multi.mjs` — `plugins/memory-bank/` 안은 손댈 필요 없음(플러그인 재설치·`git reset`에도 안전). 유일한 결합은 `dist/sync.js`·`dist/paths.js` 경로 import뿐 — 업스트림이 `dist/` 구조를 바꾸면 wrapper가 import 시점에 크게 실패하고 로컬 전용 sync로 폴백한다. (v1.5.0 pull 후 두 모듈·wrapper 문법 스모크 통과.)
-   - 검증: `node -e "const D=require('better-sqlite3');const db=new D((process.env.USERPROFILE||process.env.HOME)+'/.config/superpowers/conversation-index/db.sqlite',{readonly:true});console.table(db.prepare('SELECT coding_agent, COUNT(*) exchanges, COUNT(DISTINCT session_id) sessions FROM exchanges GROUP BY 1').all());db.close()"` — `claude-code-desktop-tseg3nd` 행이 없으면 멀티소스 sync 회귀.
+   - 검증: `node -e "const D=require('better-sqlite3');const db=new D((process.env.USERPROFILE||process.env.HOME)+'/.config/superpowers/conversation-index/db.sqlite',{readonly:true});console.table(db.prepare('SELECT coding_agent, COUNT(*) exchanges, COUNT(DISTINCT session_id) sessions FROM exchanges GROUP BY 1').all());db.close()"` — `claude-code-<desktop-pc>` 행이 없으면 멀티소스 sync 회귀.
 3. **sync 완주 판정은 `copied=0`이 아니다.** 살아있는 세션이 계속 재복사되므로 0이 되지 않는다.
 4. **fact 추출이 살아있는지 확인.** 훅은 조용히 실패할 수 있다(3주간 무증상 전례) — 주기적으로:
    `node -e "const D=require('better-sqlite3');const db=new D((process.env.USERPROFILE||process.env.HOME)+'/.config/superpowers/conversation-index/db.sqlite',{readonly:true});console.table(db.prepare(\"SELECT date(created_at) d, COUNT(*) n FROM facts GROUP BY 1 ORDER BY 1 DESC LIMIT 7\").all());db.close()"`

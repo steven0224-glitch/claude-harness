@@ -1,7 +1,7 @@
 # OneDrive로 클로드 설정 공유 시 3대 함정 (2026-07-08 총점검 실측)
 
 ## 문제
-`~/.claude`가 junction이고 실체가 OneDrive(`Claude_backup\.claude`)인 구조로 PC 2대가 설정을 공유 중이었다. 겉보기엔 "백업 폴더"라 무해해 보였지만 실측 결과: ① `.credentials.json`이 클라우드 업로드 확정(Files-On-Demand 플레이스홀더 속성) ② 타 PC명(`DESKTOP-88ESLUA`) 충돌 파일 3건, 그중 활성 세션로그 1건이 42초 간격 두 갈래로 실분기 ③ graphify 실행마다 ~330MB 재업로드.
+`~/.claude`가 junction이고 실체가 OneDrive(`Claude_backup\.claude`)인 구조로 PC 2대가 설정을 공유 중이었다. 겉보기엔 "백업 폴더"라 무해해 보였지만 실측 결과: ① `.credentials.json`이 클라우드 업로드 확정(Files-On-Demand 플레이스홀더 속성) ② 타 PC명(`<laptop-pc>`) 충돌 파일 3건, 그중 활성 세션로그 1건이 42초 간격 두 갈래로 실분기 ③ graphify 실행마다 ~330MB 재업로드.
 
 ## 접근
 1. junction/LinkType 실측으로 어느 쪽이 실체인지 먼저 확정 (이름의 "backup"을 믿지 않음).

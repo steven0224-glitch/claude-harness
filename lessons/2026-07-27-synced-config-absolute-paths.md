@@ -16,7 +16,7 @@ moonlight-local의 `config.json`은 앱 폴더 안에 있고, 앱 폴더는 OneD
 
 ## 왜 안 보였나
 
-이 노트북에는 `C:/Users/<desktop-user> → C:/Users/<desktop-user>` 정션이 걸려 있었다(2026-04-23 생성). 그래서
+이 노트북에는 `C:/Users/<desktop-user> → C:/Users/<laptop-user>` 정션이 걸려 있었다(2026-04-23 생성). 그래서
 Obsidian 내보내기는 그냥 돌았다. 정션이 없는 새 PC에서만 터진다 — 즉 **환경이 버그를 가려주고
 있었고, 감사에서 잡힌 건 우연히 Zotero 경로 쪽에 정션 대상 폴더가 없었기 때문**이다.
 
@@ -76,7 +76,7 @@ PUT {"obsidian_vault_path": ...} → 400 "경로가 존재하는 폴더가 아�
   `cross-pc-guard` …)
 - `claude-shared/statusline-badges.ps1:8-9` — ponytail·caveman 스테이터스라인 2개
 
-노트북에서 도는 이유는 `C:/Users/<desktop-user> → C:/Users/<desktop-user>` 정션 하나뿐이다.
+노트북에서 도는 이유는 `C:/Users/<desktop-user> → C:/Users/<laptop-user>` 정션 하나뿐이다.
 **정션을 지우면 훅 26개가 동시에 죽는다.** moonlight와 같은 결함이되 실패 시 앱이 아니라
 하네스가 멈춘다.
 

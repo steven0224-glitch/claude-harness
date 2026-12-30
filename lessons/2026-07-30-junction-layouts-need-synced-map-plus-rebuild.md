@@ -14,7 +14,7 @@ alias는 `_scoped/<name>`만 저장. 91개를 무엇 기준으로 어느 프로�
 
 1. 매핑 복원: 노트북 세션 트랜스크립트(`~/.config/superpowers/conversation-archive/...jsonl`)에서
    실제 실행된 선정 **정규식 원문**(trading/서강)과 명시 추가(navigator, data-quality-checker),
-   특례(paper-final-check → 서강 **하위** 심종설 프로젝트)를 발굴. 이름 목록 자체는 노트북
+   특례(paper-final-check → 서강 **하위** 리뷰논문 프로젝트)를 발굴. 이름 목록 자체는 노트북
    스크래치패드로 tee돼 소실 — **명령이 남긴 규칙이 결과 목록보다 오래 산다.**
 2. 근본 수정: scope-skill.mjs에 `_scoped/.scope-map.json`(동기화됨, `~/OneDrive/문서` 상대경로 =
    머신 중립) 자동 기록 + `--rebuild-links`(멱등 재생성, ORPHAN/CONFLICT/UNMAPPED 감사 포함) 추가.

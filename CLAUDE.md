@@ -86,7 +86,7 @@ Learning law: 비자명한 문제를 푼 직후 `extract-approach`로 접근법 
 | 도메인 | foundation (먼저 읽기) | 축적처 |
 |---|---|---|
 | 트레이딩 | `Projects/미국주식 자동매매/HOUSE.md` | `desks/{research,strategy,risk,execution,performance}/memory.md` |
-| 리뷰논문 | `Projects/서강/심종설 리뷰논문 작성/CLAUDE.md` | `playbooks/*.md` |
+| 리뷰논문 | `Projects/서강/리뷰논문 작성/CLAUDE.md` | `playbooks/*.md` |
 
 1. **작업 전 foundation 먼저.** 한도·규칙을 코드·문서에서 매번 재추론하지 말 것 — 컴파일해 둔 이유가 그것.
 2. **작성자 ≠ 검수자.** 자기 산출물을 스스로 승인하지 않는다. 검수는 fresh context(`verifier`).

@@ -85,7 +85,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "SESSION_RUNNER_SKIP=harvest-signals,gptaku-update-check,lessons-index,wip-status node \"$HOME/.claude/hooks/session-start-runner.cjs\"",
+            "command": "SESSION_RUNNER_SKIP=harvest-signals,gptaku-update-check node \"$HOME/.claude/hooks/session-start-runner.cjs\"",
             "timeout": 20
           }
         ]
